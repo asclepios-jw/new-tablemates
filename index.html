@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>매번 새 짝 자리표</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="top">
+  <h1>매번 새 짝</h1>
+  <section class="plan" aria-label="자리 정하기">
+    <div class="step"><label for="size">한 테이블에</label><span><button data-for="size" data-d="-1" aria-label="한 테이블 인원 줄이기">−</button><input id="size" type="number" inputmode="numeric" min="2"><button data-for="size" data-d="1" aria-label="한 테이블 인원 늘리기">+</button></span><b>명</b></div>
+    <div class="step"><label for="tables">테이블</label><span><button data-for="tables" data-d="-1" aria-label="테이블 줄이기">−</button><input id="tables" type="number" inputmode="numeric" min="1"><button data-for="tables" data-d="1" aria-label="테이블 늘리기">+</button></span><b>개</b></div>
+    <div class="step"><label for="rounds">앉는 횟수</label><span><button data-for="rounds" data-d="-1" aria-label="횟수 줄이기">−</button><input id="rounds" type="number" inputmode="numeric" min="1" max="20"><button data-for="rounds" data-d="1" aria-label="횟수 늘리기">+</button></span><b>번</b></div>
+    <p id="split"></p>
+  </section>
+  <section class="stage" aria-label="자리 그림">
+    <div class="tabs"><div id="tabs" role="group" aria-label="회차"></div></div>
+    <div id="hall"><div id="bar" hidden></div><div id="seats"></div></div>
+    <p id="hint" aria-live="polite"></p>
+  </section>
+  <section class="say" role="status"><p id="say"></p><p id="say2"></p></section>
+  <section class="who">
+    <h2><label for="names">이름</label> <span id="n"></span></h2>
+    <textarea id="names" rows="7" spellcheck="false" aria-describedby="priv"></textarea>
+    <p id="priv">줄을 바꾸거나 쉼표로 나눠 붙여 넣어 주세요. 이름은 이 화면 밖으로 나가지 않고, 새로 고치면 지워집니다.</p>
+    <h2>이 둘은 떼어 놓기</h2>
+    <div class="pair"><select id="pa" aria-label="떼어 놓을 첫 사람"></select><select id="pb" aria-label="떼어 놓을 다른 사람"></select><button id="add">떼어 놓기</button></div>
+    <ul id="apart"></ul>
+  </section>
+</main>
+<section class="grid">
+  <h2>누가 누구를 만났나요</h2>
+  <ul id="legend"></ul>
+  <div class="scroll"><canvas id="matrix" role="img"></canvas></div>
+  <p id="cell" aria-live="polite">칸을 누르면 두 사람이 몇 회에 만나는지 나옵니다.</p>
+  <div id="lists"></div>
+</section>
+<section class="sheet">
+  <div class="acts"><button id="print">인쇄하기</button><button id="copy">글로 복사하기</button><button id="again" class="plain">다른 자리표 짜기</button><label class="no">자리표 번호 <input id="seed" type="number" inputmode="numeric" min="1" max="999999"></label></div>
+  <p id="did" role="status"></p><textarea id="text" hidden readonly rows="10" aria-label="복사할 글"></textarea>
+  <div id="paper"></div>
+  <p class="foot">명단과 조건, 자리표 번호가 같으면 늘 같은 자리표가 나옵니다. <button id="lic" class="link">글꼴 이용 조건</button></p>
+  <pre id="lictext" hidden tabindex="0"></pre>
+</section>
+<script src="engine.js"></script>
+<script src="licenses.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
