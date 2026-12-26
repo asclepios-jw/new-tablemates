@@ -14,6 +14,8 @@ var SEAT = (function () {
   // "k명씩": k명을 넘지 않게 나누되 혼자 앉는 사람은 없게 한다
   function tablesFor(n, k) { return Math.max(1, Math.min(Math.ceil(n / k), Math.floor(n / 2))); }
 
+  // 모든 자리표를 따져 구한 최댓값(인원/테이블/회차, tools/exact.c). 아래 식이 이보다 느슨한 조건만 있다
+  const EXACT = { '6/2/3': 13, '7/3/4': 19, '10/2/3': 42, '11/3/4': 52, '11/4/5': 49, '12/3/4': 59, '12/4/5': 57, '12/4/6': 65, '13/3/4': 74, '13/4/5': 72, '14/2/3': 87, '14/3/4': 87, '14/4/5': 88, '15/3/4': 97, '16/3/4': 116 };
   /* 만날 수 있는 짝 수의 상한. 세 가지 가운데 가장 작은 값에 이미 만난 짝(past)을 더한다.
      slots: 회차마다 생기는 짝 자리의 합
      person: 사람마다 만날 수 있는 수(앉는 자리로 정해지는 수와 상대가 될 수 있는 사람 수 가운데 작은 쪽)를 더해 반으로 나눈 것
@@ -42,8 +44,8 @@ var SEAT = (function () {
       }
       spread = Math.min(spread, most.reduce((t, m, i) => t + Math.min(R * m, free[i]), 0));
     }
-    const value = Math.min(slots, person, overlap, spread);
-    return { value: value + had, had, slots, person, overlap, spread, perRound: S, why: value === slots ? 'slots' : value === person ? 'person' : 'overlap' };
+    const exact = had ? Infinity : EXACT[`${n}/${G}/${R}`] ?? Infinity, value = Math.min(slots, person, overlap, spread, exact); // 조건을 더 걸어도 이 최댓값을 넘을 수는 없다
+    return { value: value + had, had, slots, person, overlap, spread, perRound: S, why: value === exact ? 'exact' : value === slots ? 'slots' : value === person ? 'person' : 'overlap' };
   }
 
   /* 떼어 놓기 조건을 한 회차에서 지킬 수 있는가. 조건이 걸린 사람만 테이블에 나눠 보면 된다(나머지는 남은 자리를 채운다).
@@ -231,12 +233,13 @@ var SEAT = (function () {
     }
     yield 0;
     const P = { n, R, tags, mask, forb, past, rnd, sizes: out.sizes, goal: total - B.value };
-    const CH = 8000, iters = 450 * CH * (input.effort || 1); let used = 0;
-    const go = function* (start, k, t0, t1) { for (const c of anneal(P, start, Math.max(1, Math.floor(k / CH)) * CH, t0, t1, best)) { used += c; yield Math.min(1, used / iters); } };
+    const CH = 8000, iters = 450 * CH * (input.effort || 1); let used = 0, full = 1;
+    const go = function* (start, k, t0, t1) { for (const c of anneal(P, start, Math.max(1, Math.floor(k / CH)) * CH, t0, t1, best)) { used += c; yield Math.min(1, used / (iters * full)); } };
     if (first) yield* go(first, CH, 1, 1);
     if (input.hint) yield* go(input.hint.slice(0, R).map(at => mend(n, G, at)), iters * .15, 1.2, .8);
     const tune = input.tune || {}; let kn = input.plain ? null : known(n, G, R, rnd), share = kn ? .3 : 0;
     if (!kn && !input.plain && G > 1 && out.sizes[0] <= G && R <= G + 1) { kn = (yield* turning(n, G, R, rnd, tune.turn || 100000, tune.starts || 8, tags.length > 0)).rounds; share = .15; }
+    if (kn && n >= 40 && !past && !apart.length && !tags.length) full = share;
     if (kn) {
       const name = shuffle([...Array(n).keys()], rnd), c = count(n, kn);
       if (tags.length) { const order = shuffle([...Array(n).keys()], rnd).sort((a, b) => mask[b] - mask[a]); order.forEach((p, i) => { name[p] = i; }); } // 한 줄은 테이블마다 한 명씩 흩어지므로 같은 표시끼리 줄을 채운다
@@ -249,7 +252,8 @@ var SEAT = (function () {
       kn = kn.map(at => name.map(x => at[x]));
       yield* go(kn, iters * share, 1.6, .8);
     }
-    const tries = tune.tries || 2;
+    // 사람이 많고 다른 조건이 없으면 규칙 있는 출발점이 무작위 출발을 거의 늘 이긴다(results/v9_출발점.txt). 느린 기기를 위해 건너뛴다
+    const tries = tune.tries || (kn && n >= 40 && !past && !apart.length && !tags.length ? 0 : 2);
     for (let i = 0; i < tries && !(best.dev === 0 && best.ex <= P.goal && best.second === 0); i++) yield* go(random(n, G, R, rnd), iters * (1 - share) / tries, tune.t0 || 3, tune.t1 || 1.2);
     if (!best.rounds) return { ...out, status: 'notfound' };
     // 1회차 테이블 번호가 이름 순서를 따르게 한다(같은 크기끼리만 바꾼다)
